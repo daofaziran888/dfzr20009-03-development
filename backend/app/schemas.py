@@ -29,3 +29,8 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+
+
+class SubmissionPayload(BaseModel):
+    """证据看板送交指定考评材料。"""
+    assessment_id: int

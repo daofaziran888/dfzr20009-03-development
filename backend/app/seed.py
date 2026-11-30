@@ -243,28 +243,31 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
     ],
     "review": [
         {
-            "id": 1, "status": "已确认", "pending": False, "abnormal": False,
+            "id": 1, "status": "已定案", "pending": False, "abnormal": False,
             "申报级别": "国家级非遗传承人", "技艺类别": "景德镇青花",
             "推荐单位": "景德镇市文旅局", "材料提交日": "2024-01-15",
             "登记编号": "REVI-0001", "负责人": "李宗仁",
             "生效版本": "v1.0", "备注说明": "王小明考核通过后申报",
             "assessment_id": 1, "apprentice_id": 1,
+            "material_broken": False, "decided_round_id": 1, "decided_assessment_id": 1,
         },
         {
-            "id": 2, "status": "已确认", "pending": False, "abnormal": False,
+            "id": 2, "status": "已定案", "pending": False, "abnormal": False,
             "申报级别": "省级非遗传承人", "技艺类别": "苏绣",
             "推荐单位": "苏州市文旅局", "材料提交日": "2024-03-20",
             "登记编号": "REVI-0002", "负责人": "张绣娘",
             "生效版本": "v1.0", "备注说明": "陈小红评级申报",
             "assessment_id": 2, "apprentice_id": 2,
+            "material_broken": False, "decided_round_id": 2, "decided_assessment_id": 2,
         },
         {
-            "id": 3, "status": "待确认", "pending": True, "abnormal": False,
+            "id": 3, "status": "待送审", "pending": True, "abnormal": False,
             "申报级别": "市级非遗传承人", "技艺类别": "宜兴紫砂",
             "推荐单位": "宜兴市文旅局", "材料提交日": "2024-06-10",
             "登记编号": "REVI-0003", "负责人": "赵陶人",
-            "生效版本": "v1.0", "备注说明": "赵小刚评级申报待确认",
+            "生效版本": "v1.0", "备注说明": "赵小刚评级申报待评议席受理",
             "assessment_id": 3, "apprentice_id": 3,
+            "material_broken": False, "decided_round_id": None, "decided_assessment_id": None,
         },
         {
             "id": 4, "status": "草稿", "pending": True, "abnormal": False,
@@ -273,6 +276,7 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
             "登记编号": "REVI-0004", "负责人": "林漆匠",
             "生效版本": "v1.0", "备注说明": "闽漆申报草稿",
             "assessment_id": None, "apprentice_id": 5,
+            "material_broken": False, "decided_round_id": None, "decided_assessment_id": None,
         },
         {
             "id": 5, "status": "草稿", "pending": True, "abnormal": False,
@@ -281,6 +285,61 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
             "登记编号": "REVI-0005", "负责人": "李宗仁",
             "生效版本": "v1.0", "备注说明": "李四申报草稿",
             "assessment_id": None, "apprentice_id": 4,
+            "material_broken": False, "decided_round_id": None, "decided_assessment_id": None,
+        },
+    ],
+    # 评议轮次：一次送审开一轮，材料挂在轮次下，定案时冻结实际使用的评分快照。
+    "review_round": [
+        {
+            "id": 1, "review_id": 1, "apprentice_id": 1, "sequence_no": 1,
+            "status": "已定案", "evidence_broken": False,
+            "effective_submission_id": 1, "conclusion": "评级定案通过",
+            "created_at": "2024-01-15", "accepted_at": "2024-01-15", "decided_at": "2024-01-16",
+            "decided_snapshot": {
+                "assessment_id": 1, "考核项目": "青花勾线实操考核",
+                "评分结果": "优秀(92分)", "考评日期": "2023-12-15", "登记编号": "ASSE-0001",
+            },
+            "submissions": [
+                {
+                    "id": 1, "assessment_id": 1, "考核项目": "青花勾线实操考核",
+                    "评分结果": "优秀(92分)", "考评日期": "2023-12-15",
+                    "submitted_at": "2024-01-15", "state": "有效", "effective": True,
+                    "invalidate_reason": None,
+                },
+            ],
+        },
+        {
+            "id": 2, "review_id": 2, "apprentice_id": 2, "sequence_no": 1,
+            "status": "已定案", "evidence_broken": False,
+            "effective_submission_id": 2, "conclusion": "评级定案通过",
+            "created_at": "2024-03-20", "accepted_at": "2024-03-20", "decided_at": "2024-03-21",
+            "decided_snapshot": {
+                "assessment_id": 2, "考核项目": "苏绣劈丝精准度考核",
+                "评分结果": "良好(85分)", "考评日期": "2024-02-28", "登记编号": "ASSE-0002",
+            },
+            "submissions": [
+                {
+                    "id": 2, "assessment_id": 2, "考核项目": "苏绣劈丝精准度考核",
+                    "评分结果": "良好(85分)", "考评日期": "2024-02-28",
+                    "submitted_at": "2024-03-20", "state": "有效", "effective": True,
+                    "invalidate_reason": None,
+                },
+            ],
+        },
+        {
+            "id": 3, "review_id": 3, "apprentice_id": 3, "sequence_no": 1,
+            "status": "待受理", "evidence_broken": False,
+            "effective_submission_id": 3, "conclusion": None,
+            "created_at": "2024-06-10", "accepted_at": None, "decided_at": None,
+            "decided_snapshot": None,
+            "submissions": [
+                {
+                    "id": 3, "assessment_id": 3, "考核项目": "紫砂壶成型考核",
+                    "评分结果": "合格(72分)", "考评日期": "2024-05-20",
+                    "submitted_at": "2024-06-10", "state": "有效", "effective": True,
+                    "invalidate_reason": None,
+                },
+            ],
         },
     ],
     "funding": [

@@ -46,7 +46,7 @@ class ApprenticeService(BaseModuleService):
             result = self._run_action(entry_id, action)
             if result[0] is None:
                 return result
-        # 撤回学徒时联动撤回关联考核和评级
+        # 撤回学徒时联动撤回关联考核和未定案评级；已定案评级冻结保留。
         if action == "撤回记录":
             with store.edit("assessment"):
                 assessments = store.cross_ref("assessment", "apprentice_id", entry_id)
@@ -55,13 +55,18 @@ class ApprenticeService(BaseModuleService):
                         assess["status"] = "已撤回"
                         assess["pending"] = False
                         assess["abnormal"] = True
+            from app.services.review import ReviewService
+            review_service = ReviewService()
             with store.edit("review"):
                 reviews = store.cross_ref("review", "apprentice_id", entry_id)
                 for rev in reviews:
-                    if rev.get("status") == "已确认":
-                        rev["status"] = "已撤回"
-                        rev["pending"] = False
-                        rev["abnormal"] = True
+                    if rev.get("status") == "已定案":
+                        # 已定案评级及其评分快照不得被学徒撤回推翻。
+                        continue
+                    review_service.close_for_review_withdrawal(rev["id"])
+                    rev["status"] = "已撤回"
+                    rev["pending"] = False
+                    rev["abnormal"] = True
         return result
 
     def get_assessment_records(self, entry_id: int) -> list[dict[str, Any]]:

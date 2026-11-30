@@ -160,7 +160,7 @@ def test_assessment_requires_confirmed_apprentice():
 
 
 def test_review_submit_requires_passed_assessment():
-    """T11: 评级申报时学徒须有已通过考核"""
+    """T11: 评级申报须先在证据看板送交有效指定考评材料"""
     resp0 = client.post("/api/apprentice/4/actions", json={"action": "登记学徒"})
     assert resp0.status_code == 200
     assert resp0.json()["ok"] is True
@@ -168,12 +168,26 @@ def test_review_submit_requires_passed_assessment():
     resp = client.post("/api/review/5/actions", json={"action": "提交申报"})
     assert resp.status_code == 200
     assert resp.json()["ok"] is False
-    assert "没有已通过的考核记录" in resp.json()["message"]
+    assert "指定考评材料" in resp.json()["message"]
 
 
 def test_review_submit_with_passed_assessment():
-    """T12: 评级申报关联已通过考核则成功"""
-    resp = client.post("/api/review/1/actions", json={"action": "提交申报"})
+    """T12: 证据看板送交已通过考评后，提交申报成功"""
+    created = client.post("/api/review", json={
+        "values": {"申报级别": "市级非遗传承人", "技艺类别": "宜兴紫砂",
+                    "推荐单位": "宜兴市文旅局", "apprentice_id": 3}
+    })
+    assert created.status_code == 200
+    review_id = created.json()["entry"]["id"]
+
+    sent = client.post(
+        f"/api/review-board/reviews/{review_id}/submissions",
+        json={"assessment_id": 3},
+    )
+    assert sent.status_code == 200
+    assert sent.json()["ok"] is True
+
+    resp = client.post(f"/api/review/{review_id}/actions", json={"action": "提交申报"})
     assert resp.status_code == 200
     assert resp.json()["ok"] is True
 
@@ -201,7 +215,7 @@ def test_training_with_verified_funding():
 # ==================== 7. 学徒撤回联动考核和评级 ====================
 
 def test_apprentice_withdraw_cascades_assessment_and_review():
-    """T15: 撤回学徒联动撤回考核和评级"""
+    """T15: 撤回学徒联动撤回考核和未定案评级；已定案评级冻结保留"""
     resp = client.post("/api/apprentice/1/actions", json={"action": "撤回记录"})
     assert resp.status_code == 200
     assert resp.json()["ok"] is True
@@ -210,7 +224,14 @@ def test_apprentice_withdraw_cascades_assessment_and_review():
     assert assessment["status"] == "已撤回"
 
     review = store.find("review", 1)
-    assert review["status"] == "已撤回"
+    # 已定案评级与评分快照不得被学徒撤回推翻。
+    assert review["status"] == "已定案"
+    assert review["decided_round_id"] == 1
+
+    rounds = store.cross_ref("review_round", "review_id", 1)
+    decided = next(r for r in rounds if r["id"] == 1)
+    assert decided["status"] == "已定案"
+    assert decided["decided_snapshot"]["评分结果"] == "优秀(92分)"
 
 
 # ==================== 8. 整体级联和数据一致性 ====================
@@ -259,7 +280,7 @@ def test_health_check():
     assert resp.status_code == 200
     data = resp.json()
     assert data["ok"] is True
-    assert data["modules"] == 18
+    assert data["modules"] == 19
 
 
 def test_overview_returns_correct_counts():
@@ -269,7 +290,7 @@ def test_overview_returns_correct_counts():
     data = resp.json()
     assert "cards" in data
     assert "modules" in data
-    assert len(data["modules"]) == 18
+    assert len(data["modules"]) == 19
 
 
 def test_cross_module_full_chain():
@@ -328,6 +349,13 @@ def test_cross_module_full_chain():
     })
     assert r8.status_code == 200
     review_entry = r8.json()["entry"]
+
+    r8b = client.post(
+        f"/api/review-board/reviews/{review_entry['id']}/submissions",
+        json={"assessment_id": assessment_id},
+    )
+    assert r8b.status_code == 200
+    assert r8b.json()["ok"] is True
 
     r9 = client.post(f"/api/review/{review_entry['id']}/actions", json={"action": "提交申报"})
     assert r9.status_code == 200

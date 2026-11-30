@@ -88,7 +88,7 @@ const CROSS_MODULE_LINKS: Record<string, { key: string; label: string }[]> = {
   technique:[{key:'artifact',label:'作品收录'},{key:'apprentice',label:'授徒记录'}],
   apprentice:[{key:'lineage',label:'谱系脉络'},{key:'technique',label:'技艺步骤'},{key:'assessment',label:'考核评估'},{key:'review',label:'评级申报'}],
   artifact:[{key:'technique',label:'技艺步骤'},{key:'exhibition',label:'展览排期'},{key:'publish',label:'成果发布'}],
-  exhibition:[{key:'artifact',label:'作品收录'}],review:[{key:'apprentice',label:'授徒记录'},{key:'assessment',label:'考核评估'}],
+  exhibition:[{key:'artifact',label:'作品收录'}],review:[{key:'apprentice',label:'授徒记录'},{key:'assessment',label:'考核评估'},{key:'review-board',label:'评级证据看板'}],
   funding:[{key:'training',label:'培训课程'}],training:[{key:'funding',label:'传承经费'}],
   assessment:[{key:'apprentice',label:'授徒记录'},{key:'review',label:'评级申报'}],
   media:[],archive:[],exchange:[],comparison:[],material:[{key:'tool_maintenance',label:'工具养护'}],
@@ -118,7 +118,7 @@ function linkedStatusText(row: EntryRow): string | null {
   return null
 }
 function statusClass(status: string): string {
-  const m: Record<string,string> = {'已确认':'status-confirmed','已通过':'status-confirmed','待确认':'status-pending','已撤回':'status-withdrawn','草稿':'status-draft','不合格':'status-fail','未通过':'status-fail'}
+  const m: Record<string,string> = {'已确认':'status-confirmed','已通过':'status-confirmed','已定案':'status-confirmed','待确认':'status-pending','待送审':'status-pending','评议中':'status-pending','待补材料':'status-withdrawn','已撤回':'status-withdrawn','草稿':'status-draft','不合格':'status-fail','未通过':'status-fail'}
   return m[status] ?? ''
 }
 async function fetchLinkedStatuses(moduleKey: string): Promise<Record<number, string>> {
@@ -130,7 +130,15 @@ async function fetchCrossRefOptions(moduleKey: string): Promise<{ id: number; la
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
   { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },
-  { label: meta.metrics[2], value: rows.value.filter((row) => row.status === (meta.statuses.includes('已确认') ? '已确认' : meta.statuses[meta.statuses.length - 1])).length },
+  {
+    label: meta.metrics[2],
+    value: rows.value.filter((row) =>
+      row.status === (meta.statuses.includes('已定案')
+        ? '已定案'
+        : meta.statuses.includes('已确认')
+          ? '已确认'
+          : meta.statuses[meta.statuses.length - 1])).length,
+  },
 ])
 const statusSummary = computed(() => meta.statuses.map((status) => ({ status, count: rows.value.filter((row) => String(row.status) === status).length })))
 const crossRefIdFieldValue = computed(() => { const r = crossRefs.value[0]; return r?.idField ?? '' })

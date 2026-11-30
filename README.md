@@ -11,11 +11,13 @@
 .
 ├── frontend/                 Vue 3 + Vite + TypeScript 前端
 │   ├── src/views/WorkbenchView.vue|tsx  全部模块共享工作台
+│   ├── src/views/ReviewBoardView.vue    评级申报证据看板（送审/受理/签结论）
 │   ├── src/data/modules.ts              18个业务模块配置
 │   ├── src/api/              统一请求封装
 │   └── vite.config.ts        dev server 配置（open: false）
 ├── backend/                  FastAPI（Python） 后端
 │   ├── app/routers/resource.py  通用查询/导出/登记/动作接口
+│   ├── app/routers/review_board.py  证据看板：送材料、受理轮次、签结论
 │   ├── app/services/<key>.py    每个模块独立领域逻辑
 │   ├── app/services/base.py     共享服务骨架
 │   └── app/store.py          内存数据仓库与示例数据
@@ -68,6 +70,14 @@ npm run dev
 | 工具养护 | `tool_maintenance` | 养护记录 | 工具名称、养护方式、养护周期 |
 | 成果发布 | `publish` | 发布记录 | 成果类型、发布平台、发布日期 |
 | 社区推广 | `community` | 推广活动 | 活动名称、受众群体、举办日期 |
+
+## 评级证据看板（`/review-board`）
+
+申报人在证据看板把本学员名下「已通过且未撤回」的考评作为指定材料送交评议席，评议席按轮次受理并签结论。规则：
+
+- 一次有效送审开一轮（`review_round`），材料以送审记录挂在轮次下；同名学员的通过考评按 `apprentice_id` 隔离，不能互相用作申报材料。
+- 轮次状态为 `待受理 → 已受理 → 已定案`。关联考评被监考人撤回时，未签结论的已受理轮次退回待受理、材料标记失效、申报进入「待补材料」；申请人补送新材料后恢复，但须重新受理才能签结论。
+- 签结论在服务端逐张复检考评实时状态，撤回成绩一律拒签；一张申报只能有一个已定案轮次，定案时冻结实际使用的评分快照，之后即使考评再撤回也能打开当时的评分结果。
 
 ## 约定
 

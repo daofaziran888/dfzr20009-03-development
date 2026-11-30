@@ -31,19 +31,23 @@ class AssessmentService(BaseModuleService):
             # 自动填充学员姓名
             values["参评学员"] = apprentice.get("学员姓名", values.get("参评学员", ""))
 
-        return super()._create_entry(values)
+        entry, missing = super()._create_entry(values)
+        if entry is not None and apprentice_id is not None:
+            # 持久化学员关联，供证据看板按 apprentice_id 隔离同名学员的考评。
+            entry["apprentice_id"] = aid
+        return entry, missing
 
-    def _run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
-        entry = store.find(self.MODULE, entry_id)
-        if entry is None:
-            return None, f"{self.ENTITY} {entry_id} 不存在或已归档"
-        target = self.ACTION_RULES.get(action)
-        if target is None:
-            return None, f"动作「{action}」不属于{self.MODULE}可执行范围"
-        entry["status"] = target
-        entry["pending"] = target not in ("已确认", self.STATUS_ORDER[-1])
-        entry["abnormal"] = action in self.NEGATIVE_ACTIONS
-        return entry, f"{self.ENTITY}已{action}"
+    def run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
+        with store.edit(self.MODULE):
+            result = self._run_action(entry_id, action)
+            if result[0] is None:
+                return result
+        # 撤回与评级指定材料关联的考评：失效送审材料并退回未签结论的轮次，
+        # 使服务端能够阻止无依据的评议定案。
+        if action == "撤回记录":
+            from app.services.review import ReviewService
+            ReviewService().invalidate_for_assessment(entry_id)
+        return result
 
     def domain_snapshot(self) -> dict[str, Any]:
         base = super().domain_snapshot()

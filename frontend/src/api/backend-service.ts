@@ -68,3 +68,83 @@ export async function loadOverview(): Promise<OverviewResult> {
   if (!response.ok) throw new Error('运营概览读取失败')
   return await response.json()
 }
+
+// ----------------------------- 评级证据看板 -----------------------------
+
+export type BoardSubmission = {
+  id: number
+  assessment_id: number
+  考核项目: string
+  评分结果: string
+  考评日期: string
+  submitted_at: string
+  state: string
+  effective: boolean
+  invalidate_reason: string | null
+}
+
+export type BoardRound = {
+  id: number
+  review_id: number
+  apprentice_id: number
+  sequence_no: number
+  status: string
+  evidence_broken: boolean
+  effective_submission_id: number | null
+  conclusion: string | null
+  created_at: string
+  accepted_at: string | null
+  decided_at: string | null
+  decided_snapshot: Record<string, string | number> | null
+  submissions: BoardSubmission[]
+}
+
+export type BoardItem = {
+  review: EntryRow
+  apprentice: EntryRow | null
+  candidate_assessments: EntryRow[]
+  rounds: BoardRound[]
+  decided_round: BoardRound | null
+  can_submit: boolean
+}
+
+export type BoardResult = {
+  cards: { label: string; value: number }[]
+  items: BoardItem[]
+}
+
+export async function loadReviewBoard(): Promise<BoardResult> {
+  const response = await request('/api/review-board')
+  if (!response.ok) throw new Error('证据看板读取失败')
+  return await response.json()
+}
+
+export async function submitReviewMaterial(
+  reviewId: number,
+  assessmentId: number,
+): Promise<ActionResult> {
+  const response = await request(`/api/review-board/reviews/${reviewId}/submissions`, {
+    method: 'POST',
+    body: JSON.stringify({ assessment_id: assessmentId }),
+  })
+  return await response.json()
+}
+
+export async function acceptReviewRound(roundId: number): Promise<ActionResult> {
+  const response = await request(`/api/review-board/rounds/${roundId}/accept`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  })
+  return await response.json()
+}
+
+export async function decideReviewRound(
+  roundId: number,
+  conclusion: string,
+): Promise<ActionResult> {
+  const response = await request(`/api/review-board/rounds/${roundId}/decide`, {
+    method: 'POST',
+    body: JSON.stringify({ action: '签结论', remark: conclusion }),
+  })
+  return await response.json()
+}
